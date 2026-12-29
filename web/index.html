@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b0d10">
+    <title>Event Camera Calibration</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <div>
+            <h1>Event Camera Calibrator</h1>
+            <p>Event sensor focus utility</p>
+          </div>
+        </div>
+        <div class="status-pill" id="statusPill">
+          <span class="status-dot"></span>
+          <span id="statusText">Paused</span>
+        </div>
+      </header>
+
+      <section class="workspace">
+        <aside class="controls" aria-label="Inversion controls">
+          <div class="control-heading">
+            <span class="eyebrow">Signal control</span>
+            <h2>Set transition rate</h2>
+            <p>Each transition swaps the target between its original and inverted polarity.</p>
+          </div>
+
+          <div class="rate-readout">
+            <label for="rateInput">Transitions per second</label>
+            <div class="rate-entry">
+              <input id="rateInput" type="number" min="0.1" max="30" step="0.1" value="2" inputmode="decimal">
+              <span>Hz</span>
+            </div>
+            <input id="rateSlider" class="range" type="range" min="0.1" max="30" step="0.1" value="2" aria-label="Transition rate">
+            <div class="range-labels"><span>0.1</span><span>30 Hz</span></div>
+          </div>
+
+          <div class="presets" aria-label="Rate presets">
+            <button class="preset" data-rate="0.5">0.5</button>
+            <button class="preset" data-rate="1">1</button>
+            <button class="preset active" data-rate="2">2</button>
+            <button class="preset" data-rate="5">5</button>
+            <button class="preset" data-rate="10">10</button>
+          </div>
+
+          <div class="target-controls">
+            <h2>Calibration target</h2>
+            <div class="target-modes" role="group" aria-label="Calibration target">
+              <button class="target-mode active" data-mode="chart" type="button">Siemens chart</button>
+              <button class="target-mode" data-mode="circle" type="button">Color circle</button>
+            </div>
+            <label class="color-control" for="circleColor">Circle color</label>
+            <div class="color-entry">
+              <input id="circleColor" type="color" value="#ffb02e" aria-label="Circle color">
+              <span id="circleColorValue">#FFB02E</span>
+            </div>
+            <div class="behavior-control">
+              <span class="color-control">Output behavior</span>
+              <div class="behavior-modes" role="group" aria-label="Output behavior">
+                <button class="behavior-mode active" data-behavior="invert" type="button">Invert</button>
+                <button class="behavior-mode" data-behavior="flash" type="button">Flash</button>
+              </div>
+            </div>
+          </div>
+          <div class="scale-heading">
+            <h2>Set image scale</h2>
+            <p>Scale the target to fit in the field of view.</p>
+          </div>
+          <div class="scale-readout">
+            <label for="scaleSlider">Scale</label>
+            <input id="scaleSlider" class="range" type="range" min="1" max="100" step="1" value="100" aria-label="Scale">
+            <div class="range-labels"><span>1</span><span>100</span></div>
+         </div>
+
+          <div class="offset-controls">
+            <div class="offset-heading">
+              <h2>Target position</h2>
+              <span id="offsetValue">X 0% · Y 0%</span>
+            </div>
+            <label for="offsetXSlider">Horizontal offset</label>
+            <input id="offsetXSlider" class="range offset-range" type="range" min="-100" max="100" step="1" value="0" aria-label="Horizontal target offset">
+            <div class="range-labels"><span>-100%</span><span>+100%</span></div>
+            <label for="offsetYSlider">Vertical offset</label>
+            <input id="offsetYSlider" class="range offset-range" type="range" min="-100" max="100" step="1" value="0" aria-label="Vertical target offset">
+            <div class="range-labels"><span>-100%</span><span>+100%</span></div>
+            <button id="resetOffset" class="secondary offset-reset" type="button">Reset position</button>
+          </div>
+
+          <dl class="telemetry">
+            <div><dt>Time per polarity</dt><dd id="intervalValue">500 ms</dd></div>
+            <div><dt>Full cycle</dt><dd id="cycleValue">1.00 s</dd></div>
+            <div><dt>Current polarity</dt><dd id="polarityValue">Original</dd></div>
+          </dl>
+
+          <div class="actions">
+            <button id="startButton" class="primary"><span class="play-icon" aria-hidden="true"></span><span>Start inversion</span></button>
+            <button id="resetButton" class="secondary">Reset polarity</button>
+          </div>
+
+          <p class="shortcut"><kbd>Space</kbd> start / pause <span>·</span> <kbd>F</kbd> focus mode</p>
+        </aside>
+
+        <section class="viewer" id="viewer" aria-label="Calibration target preview">
+          <div class="viewer-toolbar">
+            <div><span class="live-label">OUTPUT PREVIEW</span><span id="rateBadge">2.0 transitions/s</span></div>
+            <button id="fullscreenButton" class="icon-button" title="Enter focus mode" aria-label="Enter focus mode">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>
+            </button>
+          </div>
+          <div class="chart-stage" id="chartStage">
+            <img id="starChart" src="/starchart.png" alt="Star chart focus pattern" draggable="false">
+            <div id="circleTarget" class="circle-target" aria-label="Colored circle" hidden></div>
+            <div class="focus-hint">Press F or double-click for focus mode</div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <div class="flash-warning" id="flashWarning" role="dialog" aria-modal="true" aria-labelledby="warningTitle" hidden>
+      <div class="warning-card">
+        <span class="warning-icon">!</span>
+        <h2 id="warningTitle">Flashing image warning</h2>
+        <p>This tool rapidly changes a high-contrast calibration target. Do not continue if you are sensitive to flashing visuals.</p>
+        <div class="warning-actions">
+          <button id="cancelWarning" class="secondary">Cancel</button>
+          <button id="confirmWarning" class="primary">Continue</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
